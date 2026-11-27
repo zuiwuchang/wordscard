@@ -13,6 +13,7 @@ type CardRepository interface {
 	CreateInDeck(ctx context.Context, card *model.Card) error
 	GetByID(ctx context.Context, id int64) (*model.Card, error)
 	ListByDeckID(ctx context.Context, deckID int64, limit, offset int) ([]*model.Card, error)
+	UpdateInDeck(ctx context.Context, card *model.Card) error
 	SoftDeleteInDeck(ctx context.Context, id, deckID int64) error
 }
 
@@ -115,6 +116,28 @@ func (r *xormCardRepository) SoftDeleteInDeck(ctx context.Context, id, deckID in
 
 	if err := session.Commit(); err != nil {
 		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
+}
+func (r *xormCardRepository) UpdateInDeck(ctx context.Context, card *model.Card) error {
+	affected, err := r.engine.Context(ctx).
+		ID(card.ID).
+		Where("deck_id = ?", card.DeckID).
+		Cols(
+			"image_url",
+			"word",
+			"word_phonetic",
+			"definition",
+			"example_sentence",
+			"example_phonetic",
+			"sort_order",
+		).
+		Update(card)
+	if err != nil {
+		return fmt.Errorf("update card in deck: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
 	}
 	return nil
 }

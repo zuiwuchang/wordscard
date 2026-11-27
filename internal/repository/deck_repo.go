@@ -14,6 +14,7 @@ type DeckRepository interface {
 	GetByID(ctx context.Context, id int64) (*model.Deck, error)
 	ListByOwner(ctx context.Context, ownerID int64, limit, offset int) ([]*model.Deck, error)
 	ListPublic(ctx context.Context, limit, offset int) ([]*model.Deck, error)
+	Update(ctx context.Context, deck *model.Deck) error
 	SoftDelete(ctx context.Context, id, ownerID int64) error
 }
 
@@ -81,6 +82,21 @@ func (r *xormDeckRepository) SoftDelete(ctx context.Context, id, ownerID int64) 
 		Delete(new(model.Deck))
 	if err != nil {
 		return fmt.Errorf("soft delete deck: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *xormDeckRepository) Update(ctx context.Context, deck *model.Deck) error {
+	affected, err := r.engine.Context(ctx).
+		ID(deck.ID).
+		Where("owner_id = ?", deck.OwnerID).
+		Cols("title", "description", "source_lang", "target_lang", "visibility").
+		Update(deck)
+	if err != nil {
+		return fmt.Errorf("update deck: %w", err)
 	}
 	if affected == 0 {
 		return ErrNotFound

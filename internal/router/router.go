@@ -11,6 +11,7 @@ import (
 
 	"github.com/zuiwuchang/wordscard/internal/config"
 	"github.com/zuiwuchang/wordscard/internal/logger"
+	"github.com/zuiwuchang/wordscard/internal/repository"
 	"github.com/zuiwuchang/wordscard/internal/router/handler"
 	"github.com/zuiwuchang/wordscard/internal/service"
 	internalSess "github.com/zuiwuchang/wordscard/internal/session"
@@ -38,6 +39,12 @@ func New(
 	healthH := handler.NewHealthHandler(db)
 	authH := handler.NewAuthHandler(authSvc, sessMgr)
 
+	deckRepo := repository.NewXormDeckRepository(db)
+	cardRepo := repository.NewXormCardRepository(db)
+	userDeckRepo := repository.NewXormUserDeckRepository(db)
+	deckCardSvc := service.NewDeckCardService(deckRepo, cardRepo, userDeckRepo)
+	deckCardH := handler.NewDeckCardHandler(deckCardSvc)
+
 	r.GET("/healthz", healthH.Check)
 
 	v1 := r.Group("/api/v1")
@@ -57,9 +64,27 @@ func New(
 		protected.Use(sessMgr.Middleware())
 		{
 			protected.GET("/me", authH.Me)
+
+			decks := protected.Group("/decks")
+			{
+				decks.GET("/mine", deckCardH.ListMyDecks)
+				decks.GET("/public", deckCardH.ListPublicDecks)
+				decks.GET("/favorites", deckCardH.ListFavoriteDecks)
+				decks.GET("/goals", deckCardH.ListGoalDecks)
+
+				decks.POST("", deckCardH.CreateDeck)
+				decks.PATCH("/:deck_id", deckCardH.UpdateDeck)
+				decks.DELETE("/:deck_id", deckCardH.DeleteDeck)
+				decks.PUT("/:deck_id/favorite", deckCardH.SetFavorite)
+				decks.PUT("/:deck_id/goal", deckCardH.SetGoal)
+
+				decks.GET("/:deck_id/cards", deckCardH.ListCards)
+				decks.POST("/:deck_id/cards", deckCardH.CreateCard)
+				decks.PATCH("/:deck_id/cards/:card_id", deckCardH.UpdateCard)
+				decks.DELETE("/:deck_id/cards/:card_id", deckCardH.DeleteCard)
+			}
 		}
 	}
-
 	return r
 }
 

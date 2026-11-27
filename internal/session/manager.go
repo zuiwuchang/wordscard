@@ -226,13 +226,13 @@ func (m *AuthSessionManager) Middleware() gin.HandlerFunc {
 		sess := sessions.Default(c)
 		sessionID := sess.ID()
 		if sessionID == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "請先登入"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Please log in first"})
 			return
 		}
 
 		userID, ok := ToInt64(sess.Get(FieldUserID))
 		if !ok || userID <= 0 {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "請先登入"})
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Please log in first"})
 			return
 		}
 
@@ -255,7 +255,7 @@ func (m *AuthSessionManager) Middleware() gin.HandlerFunc {
 			m.mu.Unlock()
 
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"error": "您的帳號已在其他裝置登入，您已被強制登出",
+				"error": "Your account has been logged in on another device, and you have been forcibly logged out",
 				"code":  "KICKED_OUT",
 			})
 			return

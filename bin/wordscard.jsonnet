@@ -16,7 +16,7 @@ local env = 'dev'; // dev | prod
     file: '',
   },
   database: {
-    driver: 'mysql', // mysql | postgres | sqlite3
+    driver: 'mysql', // mysql
     dsn: 'king:12345678@tcp(127.0.0.1:3306)/data?charset=utf8mb4&parseTime=True&loc=Local',
     max_open_conns: 50,
     max_idle_conns: 10,
@@ -35,7 +35,7 @@ local env = 'dev'; // dev | prod
     key_pair: 'change-this-session-secret-in-production',
     cookie_name: 'wordscard_sid',
     path: '/',
-    max_age_sec: 86400 * 7,
+    max_age_sec: 86400 * 30,
     http_only: true,
     same_site: 'lax', // lax | strict | none
     secure: env == 'prod',
